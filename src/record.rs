@@ -5,7 +5,7 @@ use rustc_data_structures::fx::FxHashMap;
 use rustc_hir::def::DefKind;
 use rustc_hir::def_id::LocalDefId;
 use rustc_hir::intravisit::{self, Visitor};
-use rustc_hir::{Block, BlockCheckMode};
+use rustc_hir::{Block, BlockCheckMode, UnsafeSource};
 use rustc_middle::mir::Body;
 use rustc_middle::ty::{BoundVariableKind, CanonicalPolyFnSig, Ty, TyCtxt};
 use rustc_session::config::{OutFileName, OutputType};
@@ -85,7 +85,8 @@ struct UnsafeBlockFinder {
 
 impl<'v> Visitor<'v> for UnsafeBlockFinder {
     fn visit_block(&mut self, block: &'v Block<'v>) {
-        if matches!(block.rules, BlockCheckMode::UnsafeBlock(_)) {
+        // We assume that compiler-generated unsafe blocks (e.g., `format_args!()`) are safe.
+        if matches!(block.rules, BlockCheckMode::UnsafeBlock(UnsafeSource::UserProvided)) {
             self.found = true;
         }
         intravisit::walk_block(self, block);
